@@ -6,10 +6,10 @@
         <p>Учебный интернет-магазин техники для дома</p>
       </div>
       <nav class="site-nav" aria-label="Основная навигация">
-        <RouterLink to="/">Главная</RouterLink>
-        <RouterLink to="/catalog">Каталог</RouterLink>
-        <RouterLink to="/order">Заявка</RouterLink>
-        <RouterLink to="/cart">Корзина</RouterLink>
+        <RouterLink :to="{ name: 'home' }">Главная</RouterLink>
+        <RouterLink :to="{ name: 'catalog' }">Каталог</RouterLink>
+        <RouterLink :to="{ name: 'order' }">Заявка</RouterLink>
+        <RouterLink :to="{ name: 'cart' }">Корзина</RouterLink>
       </nav>
     </div>
   </header>

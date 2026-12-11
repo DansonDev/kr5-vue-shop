@@ -1,17 +1,20 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import CatalogControls from '../components/CatalogControls.vue'
 import ProductList from '../components/ProductList.vue'
-import { products } from '../data/products.js'
+import { getProducts } from '../api/productsApi.js'
+import { addToCart, cartCount } from '../state/cart.js'
 
 const searchQuery = ref('')
 const selectedCategory = ref('all')
 const sortType = ref('default')
-const addedCount = ref(0)
+const products = ref([])
+const loading = ref(true)
+const loadError = ref(false)
 
 const visibleProducts = computed(() => {
   const query = searchQuery.value.trim().toLowerCase().replaceAll('ё', 'е')
-  const result = products.filter((product) => {
+  const result = products.value.filter((product) => {
     const title = product.title.toLowerCase().replaceAll('ё', 'е')
     const matchesCategory = selectedCategory.value === 'all' || product.category === selectedCategory.value
     return title.includes(query) && matchesCategory
@@ -23,25 +26,40 @@ const visibleProducts = computed(() => {
   return result
 })
 
-function handleAddToCart(product) {
-  if (!product.isAvailable) return
-  addedCount.value++
-  console.log('Добавлено:', product.title)
+async function loadProducts() {
+  loading.value = true
+  loadError.value = false
+  try {
+    products.value = await getProducts()
+  } catch {
+    loadError.value = true
+  } finally {
+    loading.value = false
+  }
 }
+
+onMounted(loadProducts)
 </script>
 
 <template>
   <main class="container">
     <h2>Каталог товаров</h2>
-    <div class="catalog-counts" aria-live="polite">
-      <p>Найдено товаров: <strong>{{ visibleProducts.length }}</strong></p>
-      <p>Добавлено товаров: <strong>{{ addedCount }}</strong></p>
+    <p v-if="loading" class="notice" role="status">Загрузка товаров…</p>
+    <div v-else-if="loadError" class="notice" role="alert">
+      <p>Не удалось загрузить товары.</p>
+      <button type="button" @click="loadProducts">Повторить загрузку</button>
     </div>
-    <CatalogControls
-      v-model:search="searchQuery"
-      v-model:category="selectedCategory"
-      v-model:sort="sortType"
-    />
-    <ProductList :products="visibleProducts" @add-to-cart="handleAddToCart" />
+    <template v-else>
+      <div class="catalog-counts" aria-live="polite">
+        <p>Найдено товаров: <strong>{{ visibleProducts.length }}</strong></p>
+        <p>Добавлено товаров: <strong>{{ cartCount }}</strong></p>
+      </div>
+      <CatalogControls
+        v-model:search="searchQuery"
+        v-model:category="selectedCategory"
+        v-model:sort="sortType"
+      />
+      <ProductList :products="visibleProducts" @add-to-cart="addToCart" />
+    </template>
   </main>
 </template>

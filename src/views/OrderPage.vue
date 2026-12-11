@@ -1,11 +1,17 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
-const initialForm = { name: '', email: '', phone: '', comment: '' }
+const route = useRoute()
+const initialForm = { name: '', email: '', phone: '', topic: '', comment: '', agreement: false }
 const form = reactive({ ...initialForm })
 const submitted = ref(false)
 const message = ref('')
 const success = ref(false)
+
+watch(() => route.query.product, (title) => {
+  form.topic = typeof title === 'string' ? title : ''
+}, { immediate: true })
 
 const errors = computed(() => {
   const result = {}
@@ -17,6 +23,8 @@ const errors = computed(() => {
   if (!/^[\d+()\s-]+$/.test(phone) || phone.replace(/\D/g, '').length < 6) {
     result.phone = 'Введите корректный номер телефона.'
   }
+  if (!form.topic.trim()) result.topic = 'Укажите тему заявки или товар.'
+  if (!form.agreement) result.agreement = 'Подтвердите согласие на обработку данных.'
   return result
 })
 
@@ -27,16 +35,16 @@ function handleSubmit() {
     message.value = 'Проверьте поля формы.'
     return
   }
-  console.table({ ...form })
-  Object.assign(form, initialForm)
-  submitted.value = false
-  message.value = 'Заявка подготовлена. Данные выведены в консоль.'
+  resetForm()
+  success.value = true
+  message.value = 'Заявка успешно подготовлена.'
 }
 
 function resetForm() {
   Object.assign(form, initialForm)
   submitted.value = false
   message.value = ''
+  success.value = false
 }
 </script>
 
@@ -44,7 +52,7 @@ function resetForm() {
   <main class="container">
     <section class="panel order-page">
       <h2>Заявка</h2>
-      <p>Укажите имя, электронную почту и телефон.</p>
+      <p>Заполните контактные данные и укажите тему заявки или товар.</p>
       <form class="order-form" novalidate @submit.prevent="handleSubmit">
         <div class="order-field">
           <label for="order-name">Имя</label>
@@ -85,8 +93,35 @@ function resetForm() {
           <span v-if="submitted && errors.phone" id="phone-error" class="form-error">{{ errors.phone }}</span>
         </div>
         <div class="order-field">
+          <label for="order-topic">Тема заявки или товар</label>
+          <input
+            id="order-topic"
+            v-model="form.topic"
+            required
+            :aria-invalid="submitted && !!errors.topic"
+            :aria-describedby="submitted && errors.topic ? 'topic-error' : undefined"
+          >
+          <span v-if="submitted && errors.topic" id="topic-error" class="form-error">{{ errors.topic }}</span>
+        </div>
+        <div class="order-field">
           <label for="order-comment">Комментарий</label>
           <textarea id="order-comment" v-model="form.comment" rows="4"></textarea>
+        </div>
+        <div class="order-field">
+          <label class="agreement" for="order-agreement">
+            <input
+              id="order-agreement"
+              v-model="form.agreement"
+              type="checkbox"
+              required
+              :aria-invalid="submitted && !!errors.agreement"
+              :aria-describedby="submitted && errors.agreement ? 'agreement-error' : undefined"
+            >
+            Согласен на обработку данных
+          </label>
+          <span v-if="submitted && errors.agreement" id="agreement-error" class="form-error">
+            {{ errors.agreement }}
+          </span>
         </div>
         <div class="actions">
           <button type="submit">Отправить заявку</button>
